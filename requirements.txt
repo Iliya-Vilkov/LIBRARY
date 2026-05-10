@@ -1,0 +1,5 @@
+Django==6.0.5
+python-dotenv
+ruff
+django-stubs
+pylint-django

@@ -1,0 +1,126 @@
+{% extends "books/base.html" %}
+{% block title %}Заявки на книги — Библиотечная Сеть{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="h3 fw-bold mb-1">Заявки на книги</h2>
+        <p class="text-muted mb-0">
+            Ожидают: <strong>{{ open_requests|length }}</strong>.
+            Учитываются при следующем расчёте спроса.
+        </p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#requestModal">
+        <i class="bi bi-plus-lg me-1"></i>Зарегистрировать заявку
+    </button>
+</div>
+
+{% if open_requests %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Книга</th>
+                    <th>Библиотека</th>
+                    <th>Дата заявки</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in open_requests %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ req.book.title }}</div>
+                        <div class="text-muted small">
+                            {{ req.book.author }}
+                            <span class="badge bg-light text-dark border ms-1">
+                                {{ req.book.get_genre_display }}
+                            </span>
+                        </div>
+                    </td>
+                    <td>{{ req.library.name }}</td>
+                    <td class="text-muted small">{{ req.requested_at|date:"d.m.Y H:i" }}</td>
+                    <td class="text-end">
+                        <form method="post"
+                              action="{% url 'fulfill_request' pk=req.pk %}"
+                              class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-success"
+                                    title="Книга появилась в библиотеке">
+                                <i class="bi bi-check-lg me-1"></i>Выполнена
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-bell-slash display-3 d-block mb-3 text-muted opacity-25"></i>
+        <div class="h5 text-muted">Открытых заявок нет</div>
+        <p class="text-muted mb-4">
+            Регистрируйте заявки когда читатель запрашивает книгу, которой нет в наличии.
+            Это влияет на алгоритм перераспределения.
+        </p>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#requestModal">
+            <i class="bi bi-plus-lg me-1"></i>Зарегистрировать заявку
+        </button>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block modals %}
+<div class="modal fade" id="requestModal" tabindex="-1" aria-labelledby="requestModalLabel">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" id="requestModalLabel">
+                    <i class="bi bi-bell me-2 text-primary"></i>Зарегистрировать заявку
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'add_request' %}">
+                {% csrf_token %}
+                <div class="modal-body pt-3">
+                    <p class="text-muted small mb-3">
+                        Заявка фиксирует неудовлетворённый спрос и учитывается при построении
+                        следующего плана перераспределения.
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Библиотека</label>
+                        <select name="library" class="form-select select-search" required
+                                data-placeholder="Выберите библиотеку...">
+                            <option value=""></option>
+                            {% for lib in libraries %}
+                            <option value="{{ lib.pk }}">{{ lib.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Книга</label>
+                        <select name="book" class="form-select select-search" required
+                                data-placeholder="Начните вводить название или автора...">
+                            <option value=""></option>
+                            {% for book in books %}
+                            <option value="{{ book.pk }}">{{ book.title }} / {{ book.author }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-bell me-1"></i>Зарегистрировать
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

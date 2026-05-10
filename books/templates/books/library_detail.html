@@ -1,0 +1,265 @@
+{% extends "books/base.html" %}
+{% block title %}{{ library.name }} — Инвентарь{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Дашборд</a></li>
+        <li class="breadcrumb-item active">{{ library.name }}</li>
+    </ol>
+</nav>
+
+<!-- Шапка библиотеки -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col">
+                <h2 class="h3 fw-bold mb-1">{{ library.name }}</h2>
+                <p class="text-muted mb-0">
+                    <i class="bi bi-geo-alt me-1"></i>{{ library.address }}
+                </p>
+            </div>
+            <div class="col-auto text-center px-4 border-start">
+                <div class="h4 fw-bold mb-0 text-primary">{{ library.current_stock }}</div>
+                <div class="text-muted small">на хранении</div>
+            </div>
+            <div class="col-auto text-center px-4 border-start">
+                <div class="h4 fw-bold mb-0 text-muted">{{ library.capacity }}</div>
+                <div class="text-muted small">вместимость</div>
+            </div>
+            <div class="col-auto text-center px-4 border-start">
+                {% with pct=library.current_stock|default:0 %}
+                <div class="h4 fw-bold mb-0
+                    {% if library.available_capacity <= 0 %}text-danger
+                    {% elif library.available_capacity < 20 %}text-warning
+                    {% else %}text-success{% endif %}">
+                    {{ library.available_capacity }}
+                </div>
+                {% endwith %}
+                <div class="text-muted small">свободно</div>
+            </div>
+            <div class="col-auto">
+                <div class="d-flex gap-2">
+                    <button class="btn btn-outline-secondary"
+                            data-bs-toggle="modal" data-bs-target="#newBookModal">
+                        <i class="bi bi-book me-1"></i>Новая книга
+                    </button>
+                    <button class="btn btn-primary"
+                            data-bs-toggle="modal" data-bs-target="#addModal">
+                        <i class="bi bi-plus-lg me-1"></i>Добавить копии
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Таблица инвентаря -->
+{% if inventory %}
+<div class="card">
+    <div class="card-header py-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-journals me-2 text-muted"></i>
+                Книги в библиотеке
+                <span class="badge bg-secondary rounded-pill ms-2" id="searchCounter">{{ inventory|length }}</span>
+            </h5>
+            <span class="text-muted small">Только доступные экземпляры можно списать</span>
+        </div>
+        <input id="tableSearch" type="search" class="form-control form-control-sm"
+               placeholder="&#128269; Поиск по названию или автору...">
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="searchableTable">
+            <thead>
+                <tr>
+                    <th>Книга</th>
+                    <th class="text-center" style="width:90px">Доступно</th>
+                    <th class="text-center" style="width:90px">Выдано</th>
+                    <th class="text-center" style="width:90px">В пути</th>
+                    <th class="text-center" style="width:90px">Итого</th>
+                    <th style="width:220px">Списать</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in inventory %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ row.book__title }}</div>
+                        <div class="text-muted small">{{ row.book__author }}</div>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge rounded-pill
+                            {% if row.available == 0 %}bg-danger
+                            {% elif row.available < 3 %}bg-warning text-dark
+                            {% else %}bg-success{% endif %}">
+                            {{ row.available }}
+                        </span>
+                    </td>
+                    <td class="text-center text-muted">{{ row.borrowed }}</td>
+                    <td class="text-center text-muted">{{ row.in_transit }}</td>
+                    <td class="text-center fw-semibold">{{ row.total }}</td>
+                    <td>
+                        {% if row.available > 0 %}
+                        <form method="post"
+                              action="{% url 'library_remove_copies' pk=library.pk %}"
+                              class="d-flex gap-2 align-items-center">
+                            {% csrf_token %}
+                            <input type="hidden" name="book" value="{{ row.book_id }}">
+                            <input type="number" name="quantity" value="1" min="1"
+                                   max="{{ row.available }}"
+                                   class="form-control form-control-sm"
+                                   style="width:70px">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                    onclick="return confirm('Списать экземпляры?')">
+                                <i class="bi bi-dash-lg"></i> Списать
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">нет доступных</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-inbox display-3 d-block mb-3 text-muted opacity-25"></i>
+        <div class="h5 text-muted">Библиотека пуста</div>
+        <p class="text-muted mb-4">Добавьте книги через кнопки в шапке страницы.</p>
+        <div class="d-flex gap-2 justify-content-center">
+            <button class="btn btn-outline-secondary"
+                    data-bs-toggle="modal" data-bs-target="#newBookModal">
+                <i class="bi bi-book me-1"></i>Новая книга
+            </button>
+            <button class="btn btn-primary"
+                    data-bs-toggle="modal" data-bs-target="#addModal">
+                <i class="bi bi-plus-lg me-1"></i>Добавить копии
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block modals %}
+<!-- Модал: новая книга в каталог + сразу копии в эту библиотеку -->
+<div class="modal fade" id="newBookModal" tabindex="-1" aria-labelledby="newBookModalLabel">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" id="newBookModalLabel">
+                    <i class="bi bi-book me-2 text-primary"></i>Новая книга в каталог
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'book_create' %}">
+                {% csrf_token %}
+                <input type="hidden" name="library" value="{{ library.pk }}">
+                <input type="hidden" name="back" value="{{ request.path }}">
+                <div class="modal-body pt-3">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">
+                                Название <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="title" class="form-control"
+                                   placeholder="Мастер и Маргарита" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Жанр</label>
+                            <select name="genre" class="form-select">
+                                {% for value, label in genres %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">
+                                Автор <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="author" class="form-control"
+                                   placeholder="Булгаков М.А." required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">
+                                ISBN <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="isbn" class="form-control"
+                                   placeholder="978-5-17-...">
+                        </div>
+                        <div class="col-12">
+                            <hr class="my-1">
+                            <label class="form-label fw-semibold">
+                                Сразу добавить в «{{ library.name }}»
+                                <span class="text-muted fw-normal">(необязательно)</span>
+                            </label>
+                            <div class="input-group" style="max-width: 200px">
+                                <input type="number" name="quantity" class="form-control"
+                                       value="1" min="0" max="100" placeholder="0">
+                                <span class="input-group-text">экз.</span>
+                            </div>
+                            <div class="form-text">Укажите 0, чтобы добавить только в каталог.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>Создать книгу
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Модал: добавить копии существующей книги -->
+<div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addModalLabel">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" id="addModalLabel">
+                    <i class="bi bi-plus-circle me-2 text-primary"></i>
+                    Добавить книги в «{{ library.name }}»
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'library_add_copies' pk=library.pk %}">
+                {% csrf_token %}
+                <div class="modal-body pt-3">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Книга</label>
+                        <select name="book" class="form-select select-search" required
+                                data-placeholder="Начните вводить название или автора...">
+                            <option value=""></option>
+                            {% for book in all_books %}
+                            <option value="{{ book.pk }}">
+                                {{ book.title }} / {{ book.author }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Количество экземпляров</label>
+                        <input type="number" name="quantity"
+                               class="form-control" value="1" min="1" max="100">
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Добавить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

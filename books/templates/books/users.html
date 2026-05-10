@@ -1,0 +1,167 @@
+{% extends "books/base.html" %}
+{% block title %}Пользователи — Библиотечная Сеть{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="h3 fw-bold mb-1">Пользователи системы</h2>
+        <p class="text-muted mb-0">Управление доступом к интерфейсу</p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+        <i class="bi bi-person-plus me-1"></i>Добавить пользователя
+    </button>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Логин</th>
+                    <th>Имя</th>
+                    <th>Роль</th>
+                    <th>Библиотека</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr {% if u == request.user %}class="table-light"{% endif %}>
+                    <td class="fw-semibold font-monospace">
+                        {{ u.username }}
+                        {% if u == request.user %}
+                        <span class="badge bg-secondary ms-1">вы</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">
+                        {{ u.get_full_name|default:"—" }}
+                    </td>
+                    <td>
+                        {% if u.profile %}
+                        <span class="badge {% if u.profile.role == 'owner' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                            {{ u.profile.get_role_display }}
+                        </span>
+                        {% else %}
+                        <span class="text-muted small">нет профиля</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-muted">
+                        {% if u.profile and u.profile.library %}
+                            {{ u.profile.library.name }}
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if u != request.user %}
+                        <form method="post"
+                              action="{% url 'user_delete' pk=u.pk %}"
+                              class="d-inline"
+                              onsubmit="return confirm('Удалить пользователя «{{ u.username }}»?')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash me-1"></i>Удалить
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block modals %}
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" id="addUserModalLabel">
+                    <i class="bi bi-person-plus me-2 text-primary"></i>Новый пользователь
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'user_create' %}">
+                {% csrf_token %}
+                <div class="modal-body pt-3">
+                    <div class="row g-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">
+                                Имя <span class="text-muted fw-normal">(необяз.)</span>
+                            </label>
+                            <input type="text" name="first_name" class="form-control"
+                                   placeholder="Иван">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">
+                                Фамилия <span class="text-muted fw-normal">(необяз.)</span>
+                            </label>
+                            <input type="text" name="last_name" class="form-control"
+                                   placeholder="Петров">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">
+                                Логин <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="username" class="form-control"
+                                   placeholder="ivanov" required autocomplete="off">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">
+                                Пароль <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="password" class="form-control"
+                                   placeholder="Временный пароль" required autocomplete="off">
+                            <div class="form-text">Передайте пользователю лично.</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Роль</label>
+                            <select name="role" class="form-select" id="roleSelect"
+                                    onchange="toggleLibrary(this.value)">
+                                {% for value, label in roles %}
+                                <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12" id="libraryField">
+                            <label class="form-label fw-semibold">
+                                Библиотека <span class="text-danger">*</span>
+                            </label>
+                            <select name="library" class="form-select select-search"
+                                    data-placeholder="Выберите библиотеку...">
+                                <option value=""></option>
+                                {% for lib in libraries %}
+                                <option value="{{ lib.pk }}">{{ lib.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light"
+                            data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>Создать
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleLibrary(role) {
+    const field = document.getElementById('libraryField');
+    field.style.display = role === 'library_admin' ? '' : 'none';
+}
+// Init on page load — default role might be owner
+document.addEventListener('DOMContentLoaded', function () {
+    const sel = document.getElementById('roleSelect');
+    if (sel) toggleLibrary(sel.value);
+});
+</script>
+{% endblock %}

@@ -1,0 +1,17 @@
+[MASTER]
+load-plugins=pylint_django
+ignore=migrations
+
+[DJANGO]
+django-settings-module=config.settings
+
+[MESSAGES CONTROL]
+# E1101: атрибуты Style (SUCCESS, WARNING, ERROR и др.) создаются Django динамически
+# C0114/C0115/C0116: докстринги контролируются отдельно
+disable=C0114,C0115,C0116
+
+[TYPECHECK]
+# Атрибуты django.core.management.base.BaseCommand.style создаются через make_style()
+# и недоступны для статического анализа без pylint-django
+generated-members=SUCCESS,WARNING,ERROR,NOTICE,SQL,HTTP_INFO,
+    HTTP_SUCCESS,HTTP_REDIRECT,HTTP_NOT_FOUND,HTTP_BAD_REQUEST,HTTP_SERVER_ERROR

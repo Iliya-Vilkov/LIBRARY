@@ -1,0 +1,113 @@
+{% extends "books/base.html" %}
+{% block title %}Выдачи — Библиотечная Сеть{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="h3 fw-bold mb-1">Выдача книг</h2>
+        <p class="text-muted mb-0">Активных выдач: <strong>{{ active_borrows|length }}</strong></p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#borrowModal">
+        <i class="bi bi-plus-lg me-1"></i>Выдать книгу
+    </button>
+</div>
+
+{% if active_borrows %}
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Книга</th>
+                    <th>Библиотека</th>
+                    <th>Выдана</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in active_borrows %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ record.book_copy.book.title }}</div>
+                        <div class="text-muted small">{{ record.book_copy.book.author }}</div>
+                    </td>
+                    <td>{{ record.library.name }}</td>
+                    <td class="text-muted small">{{ record.borrowed_at|date:"d.m.Y H:i" }}</td>
+                    <td class="text-end">
+                        <form method="post"
+                              action="{% url 'return_book' pk=record.pk %}"
+                              class="d-inline"
+                              onsubmit="return confirm('Подтвердить возврат книги?')">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-success">
+                                <i class="bi bi-arrow-return-left me-1"></i>Принять возврат
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-check-circle display-3 d-block mb-3 text-success opacity-50"></i>
+        <div class="h5 text-muted">Активных выдач нет</div>
+        <button class="btn btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#borrowModal">
+            <i class="bi bi-plus-lg me-1"></i>Выдать книгу
+        </button>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block modals %}
+<div class="modal fade" id="borrowModal" tabindex="-1" aria-labelledby="borrowModalLabel">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" id="borrowModalLabel">
+                    <i class="bi bi-book me-2 text-primary"></i>Выдать книгу читателю
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'borrow_book' %}">
+                {% csrf_token %}
+                <div class="modal-body pt-3">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Библиотека</label>
+                        <select name="library" class="form-select select-search" required
+                                data-placeholder="Выберите библиотеку...">
+                            <option value=""></option>
+                            {% for lib in libraries %}
+                            <option value="{{ lib.pk }}">{{ lib.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">Книга</label>
+                        <select name="book" class="form-select select-search" required
+                                data-placeholder="Начните вводить название или автора...">
+                            <option value=""></option>
+                            {% for book in books %}
+                            <option value="{{ book.pk }}">{{ book.title }} / {{ book.author }}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">
+                            Если книги нет в наличии — система предложит зарегистрировать заявку.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg me-1"></i>Выдать
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

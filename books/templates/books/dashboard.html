@@ -1,0 +1,254 @@
+{% extends "books/base.html" %}
+{% block title %}Дашборд — Библиотечная Сеть{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
+    <div>
+        <h2 class="h3 fw-bold mb-1">Обзор сети библиотек</h2>
+        <p class="text-muted mb-0">Текущее состояние фонда и загруженности</p>
+    </div>
+    {% if is_owner %}
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateModal">
+        <i class="bi bi-arrow-repeat me-2"></i>Построить план перераспределения
+    </button>
+    {% endif %}
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg">
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-center py-3">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase mb-1"
+                         style="font-size:.7rem;letter-spacing:.06em">Библиотек</div>
+                    <div class="h2 fw-bold mb-0 text-primary">{{ stats.libraries }}</div>
+                </div>
+                <i class="bi bi-building stat-icon text-primary"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-center py-3">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase mb-1"
+                         style="font-size:.7rem;letter-spacing:.06em">Книг</div>
+                    <div class="h2 fw-bold mb-0 text-success">{{ stats.books }}</div>
+                </div>
+                <i class="bi bi-book stat-icon text-success"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-center py-3">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase mb-1"
+                         style="font-size:.7rem;letter-spacing:.06em">Экземпляров</div>
+                    <div class="h2 fw-bold mb-0 text-info">{{ stats.copies }}</div>
+                </div>
+                <i class="bi bi-journals stat-icon text-info"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-center py-3">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase mb-1"
+                         style="font-size:.7rem;letter-spacing:.06em">Выдано</div>
+                    <div class="h2 fw-bold mb-0 text-warning">{{ stats.active_borrows }}</div>
+                </div>
+                <i class="bi bi-person-check stat-icon text-warning"></i>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="card h-100">
+            <div class="card-body d-flex justify-content-between align-items-center py-3">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase mb-1"
+                         style="font-size:.7rem;letter-spacing:.06em">Планов</div>
+                    <div class="h2 fw-bold mb-0 text-secondary">{{ stats.plans }}</div>
+                </div>
+                <i class="bi bi-clipboard-check stat-icon text-secondary"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Libraries table -->
+<div class="card mb-4">
+    <div class="card-header py-3">
+        <h5 class="mb-0 fw-bold">
+            <i class="bi bi-building me-2 text-muted"></i>Состояние библиотек
+        </h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Библиотека</th>
+                    <th>Адрес</th>
+                    <th class="text-center">Вместимость</th>
+                    <th class="text-center">На хранении</th>
+                    <th style="min-width:200px">Загруженность</th>
+                    <th class="text-center">Свободно</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in library_stats %}
+                <tr>
+                    <td>
+                        <a href="{% url 'library_detail' pk=item.library.pk %}"
+                           class="fw-semibold text-decoration-none">
+                            {{ item.library.name }}
+                            <i class="bi bi-box-arrow-up-right ms-1 small text-muted"></i>
+                        </a>
+                    </td>
+                    <td class="text-muted small">{{ item.library.address }}</td>
+                    <td class="text-center text-muted">{{ item.library.capacity }}</td>
+                    <td class="text-center fw-semibold">{{ item.stock }}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-grow-1" style="height:8px">
+                                <div class="progress-bar
+                                    {% if item.utilization >= 90 %}bg-danger
+                                    {% elif item.utilization >= 70 %}bg-warning
+                                    {% else %}bg-success{% endif %}"
+                                    style="width:{{ item.utilization }}%">
+                                </div>
+                            </div>
+                            <span class="small fw-semibold
+                                {% if item.utilization >= 90 %}text-danger
+                                {% elif item.utilization >= 70 %}text-warning
+                                {% else %}text-success{% endif %}"
+                                style="min-width:36px">
+                                {{ item.utilization }}%
+                            </span>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge rounded-pill
+                            {% if item.available <= 0 %}bg-danger
+                            {% elif item.available < 20 %}bg-warning text-dark
+                            {% else %}bg-success{% endif %}">
+                            {{ item.available }}
+                        </span>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Latest plan -->
+{% if latest_plan %}
+<div class="card">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold">
+            <i class="bi bi-clipboard-check me-2 text-muted"></i>Последний план перераспределения
+        </h5>
+        <a href="{% url 'plan_list' %}" class="btn btn-sm btn-outline-secondary">
+            Все планы <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-sm-auto">
+                <div class="text-muted small mb-1">Номер</div>
+                <div class="fw-bold fs-5">#{{ latest_plan.pk }}</div>
+            </div>
+            <div class="col-sm-auto">
+                <div class="text-muted small mb-1">Дата создания</div>
+                <div class="fw-semibold">{{ latest_plan.created_at|date:"d.m.Y H:i" }}</div>
+            </div>
+            <div class="col-sm-auto">
+                <div class="text-muted small mb-1">Статус</div>
+                <span class="badge fs-6
+                    {% if latest_plan.status == 'draft' %}bg-secondary
+                    {% elif latest_plan.status == 'approved' %}bg-primary
+                    {% elif latest_plan.status == 'in_progress' %}bg-warning text-dark
+                    {% else %}bg-success{% endif %}">
+                    {{ latest_plan.get_status_display }}
+                </span>
+            </div>
+            <div class="col-sm ms-sm-auto text-sm-end">
+                <a href="{% url 'plan_detail' pk=latest_plan.pk %}" class="btn btn-primary">
+                    <i class="bi bi-eye me-1"></i>Открыть план
+                </a>
+            </div>
+        </div>
+        {% if latest_plan.notes %}
+        <div class="mt-3 p-3 bg-light rounded-3 text-muted small">
+            <i class="bi bi-chat-left-text me-2"></i>{{ latest_plan.notes }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body text-center py-5">
+        <i class="bi bi-clipboard-x display-3 d-block mb-3 text-muted opacity-25"></i>
+        <div class="h5 text-muted">Планов перераспределения ещё нет</div>
+        <p class="text-muted mb-4">
+            Нажмите «Построить план» чтобы запустить анализ спроса и сформировать первый план.
+        </p>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#generateModal">
+            <i class="bi bi-arrow-repeat me-2"></i>Построить план
+        </button>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block modals %}
+{% if is_owner %}
+<div class="modal fade" id="generateModal" tabindex="-1" aria-labelledby="generateModalLabel">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold" id="generateModalLabel">
+                    <i class="bi bi-arrow-repeat me-2 text-primary"></i>Построить план перераспределения
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" action="{% url 'generate_plan' %}">
+                {% csrf_token %}
+                <div class="modal-body pt-3">
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Горизонт анализа</label>
+                        <div class="input-group">
+                            <input type="number" name="period" class="form-control"
+                                   value="90" min="7" max="365">
+                            <span class="input-group-text">дней</span>
+                        </div>
+                        <div class="form-text">
+                            Учитываются выдачи за последние N дней. Рекомендуется 90 дней.
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">
+                            Примечание
+                            <span class="text-muted fw-normal">(необязательно)</span>
+                        </label>
+                        <textarea name="notes" class="form-control" rows="3"
+                            placeholder="Например: плановый квартальный пересмотр"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                        Отмена
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-play-fill me-1"></i>Запустить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
