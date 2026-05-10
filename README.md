@@ -187,5 +187,6 @@ library/
 ├── .env.example
 ├── start.sh
 ├── LOGIC.md                 # описание алгоритма
+├── REPORT.md                # отчёт по выполнению задания
 └── requirements.txt
 ```
