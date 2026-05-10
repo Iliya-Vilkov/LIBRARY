@@ -36,6 +36,20 @@
             <div class="small opacity-75">экз. к перемещению</div>
         </div>
         {% endif %}
+        <a href="{% url 'plan_export_excel' pk=plan.pk %}"
+           class="btn btn-outline-secondary">
+            <i class="bi bi-file-earmark-excel me-1"></i>Скачать Excel
+        </a>
+        {% if plan.status != 'completed' %}
+        <form method="post"
+              action="{% url 'plan_complete_all' pk=plan.pk %}"
+              onsubmit="return confirm('Выполнить все доступные перемещения сразу?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success">
+                <i class="bi bi-check2-all me-1"></i>Выполнить все
+            </button>
+        </form>
+        {% endif %}
         {% if is_owner %}
         <form method="post"
               action="{% url 'plan_delete' pk=plan.pk %}"

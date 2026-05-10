@@ -2,10 +2,10 @@
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import AbstractUser
 from django.db.models import Count, Q
-from django.http import HttpResponseForbidden
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -21,6 +21,7 @@ from books.models import (
     UserProfile,
 )
 from books.services.demand import calculate_demand
+from books.services.excel_export import build_plan_workbook
 from books.services.redistribution import build_redistribution_plan
 from books.utils import get_or_create_profile as _profile
 
@@ -357,6 +358,63 @@ def plan_delete(request, pk):
     plan.delete()
     messages.success(request, f"План #{plan_id} удалён.")
     return redirect("plan_list")
+
+
+@login_required
+@require_POST
+def plan_complete_all(request, pk):
+    """Выполняет все доступные действия плана за один раз."""
+    plan = get_object_or_404(RedistributionPlan, pk=pk)
+    prof = _profile(request)
+
+    actions = plan.actions.filter(
+        status=RedistributionAction.Status.PENDING
+    ).select_related("book", "from_library", "to_library")
+
+    if not prof.is_owner():
+        actions = actions.filter(from_library_id=prof.library_id)
+
+    completed = 0
+    for action in actions:
+        copy_ids = list(
+            BookCopy.objects
+            .filter(
+                book=action.book,
+                library=action.from_library,
+                status=BookCopy.Status.AVAILABLE,
+            )
+            .values_list("id", flat=True)[:action.quantity]
+        )
+        BookCopy.objects.filter(id__in=copy_ids).update(library=action.to_library)
+        action.status = RedistributionAction.Status.COMPLETED
+        action.save(update_fields=["status"])
+        completed += 1
+
+    if completed:
+        still_pending = plan.actions.filter(status=RedistributionAction.Status.PENDING).exists()
+        if not still_pending:
+            plan.status = RedistributionPlan.Status.COMPLETED
+        else:
+            plan.status = RedistributionPlan.Status.IN_PROGRESS
+        plan.save(update_fields=["status"])
+        messages.success(request, f"Выполнено {completed} перемещений.")
+    else:
+        messages.info(request, "Нет доступных перемещений для выполнения.")
+
+    return redirect("plan_detail", pk=plan.pk)
+
+
+@login_required
+def plan_export_excel(request, pk):
+    """Скачивает план перераспределения в формате Excel с форматированием."""
+    plan = get_object_or_404(RedistributionPlan, pk=pk)
+    buf = build_plan_workbook(plan)
+    response = HttpResponse(
+        buf.read(),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    response["Content-Disposition"] = f'attachment; filename="plan_{plan.pk}.xlsx"'
+    return response
 
 
 @login_required

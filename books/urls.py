@@ -17,6 +17,8 @@ urlpatterns = [
     path("plans/", views.plan_list, name="plan_list"),
     path("plans/<int:pk>/", views.plan_detail, name="plan_detail"),
     path("plans/<int:pk>/delete/", views.plan_delete, name="plan_delete"),
+    path("plans/<int:pk>/complete-all/", views.plan_complete_all, name="plan_complete_all"),
+    path("plans/<int:pk>/export/", views.plan_export_excel, name="plan_export_excel"),
     path("plans/generate/", views.generate_plan, name="generate_plan"),
     path("actions/<int:pk>/complete/", views.complete_action, name="complete_action"),
     # Выдача и возврат книг

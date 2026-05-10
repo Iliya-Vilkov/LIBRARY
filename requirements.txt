@@ -1,4 +1,5 @@
 Django==6.0.5
+openpyxl
 python-dotenv
 ruff
 django-stubs
